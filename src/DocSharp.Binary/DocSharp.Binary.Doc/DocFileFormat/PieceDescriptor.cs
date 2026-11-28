@@ -36,7 +36,7 @@ namespace DocSharp.Binary.DocFileFormat
             //find encoding and offset
             if (flag)
             {
-                this.encoding = Encoding.GetEncoding("ISO-8859-1"); // windows-1252 not supported by platform
+                this.encoding = Encoding.GetEncoding(1252); // compressed text is Windows-1252 (MS-DOC 2.4.2); WordDocument registers the code pages provider
                 this.fc = fcValue / 2;
             }
             else

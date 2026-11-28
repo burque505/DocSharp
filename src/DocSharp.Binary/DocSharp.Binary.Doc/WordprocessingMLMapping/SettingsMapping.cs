@@ -116,14 +116,16 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             }
 
             //footnote properties
+            // CT_FtnDocProps has child elements (pos, numFmt, numStart, numRestart), not attributes.
+            // Fpc: 1 bottom of page, 2 beneath text; rncFtn: 0 continuous, 1 each section, 2 each page.
             var footnotePr = this._nodeFactory.CreateElement("w", "footnotePr", OpenXmlNamespaces.WordprocessingML);
-            if (dop.nFtn != 0)
-                appendValueAttribute(footnotePr, "numStart", dop.nFtn.ToString());
-            if (dop.rncFtn != 0)
-                appendValueAttribute(footnotePr, "numRestart", dop.rncFtn.ToString());
-            if (dop.Fpc != 0)
-                appendValueAttribute(footnotePr, "pos", ((FootnotePosition)dop.Fpc).ToString());
-            if (footnotePr.Attributes.Count > 0)
+            if (dop.Fpc == 1 || dop.Fpc == 2)
+                appendValueElement(footnotePr, "pos", dop.Fpc == 2 ? "beneathText" : "pageBottom", true);
+            if (dop.nFtn > 1)
+                appendValueElement(footnotePr, "numStart", dop.nFtn.ToString(), true);
+            if (dop.rncFtn == 1 || dop.rncFtn == 2)
+                appendValueElement(footnotePr, "numRestart", dop.rncFtn == 1 ? "eachSect" : "eachPage", true);
+            if (footnotePr.ChildNodes.Count > 0)
                 footnotePr.WriteTo(this._writer);
 
 

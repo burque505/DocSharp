@@ -1,4 +1,5 @@
 using DocSharp.Binary.CommonTranslatorLib;
+using System.Linq;
 using System.Xml;
 using DocSharp.Binary.OpenXmlLib;
 using DocSharp.Binary.DocFileFormat;
@@ -12,6 +13,18 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             : base(writer)
         {
         }
+
+        private static readonly string[] IcoHex =
+        {
+            "auto", "000000", "0000FF", "00FFFF", "00FF00", "FF00FF", "FF0000", "FFFF00", "FFFFFF",
+            "000080", "008080", "008000", "800080", "800000", "808000", "808080", "C0C0C0",
+        };
+
+        /// <summary>
+        /// A palette color (Ico) as an ST_HexColor value for w:color/@w:val, w:shd/@w:fill and w:shd/@w:color,
+        /// which take a hex RGB value or "auto", not a color name (names are only for w:highlight).
+        /// </summary>
+        protected static string IcoToHexColor(int ico) => ico >= 0 && ico < IcoHex.Length ? IcoHex[ico] : "auto";
 
         protected void appendFlagAttribute(XmlElement node, SinglePropertyModifier sprm, string attributeName)
         {
@@ -162,7 +175,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             if (desc.cvBack != 0)
                 fill.Value = new RGBColor((int)desc.cvBack, RGBColor.ByteOrder.RedLast).SixDigitHexCode;
             else
-                fill.Value = desc.icoBack.ToString();
+                fill.Value = IcoToHexColor((int)desc.icoBack);
             shd.Attributes.Append(fill);
 
             //foreground color
@@ -170,7 +183,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             if (desc.cvFore != 0)
                 color.Value = new RGBColor((int)desc.cvFore, RGBColor.ByteOrder.RedFirst).SixDigitHexCode;
             else
-                color.Value = desc.icoFore.ToString();
+                color.Value = IcoToHexColor((int)desc.icoFore);
             shd.Attributes.Append(color);
 
             //pattern
@@ -178,6 +191,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             val.Value = getShadingPattern(desc);
             shd.Attributes.Append(val);
 
+            // only one w:shd is allowed: a later shading sprm replaces an earlier one
+            foreach (var old in parent.ChildNodes.OfType<XmlElement>().Where(e => e.LocalName == "shd" && e.NamespaceURI == OpenXmlNamespaces.WordprocessingML).ToList())
+                parent.RemoveChild(old);
             parent.AppendChild(shd);
         }
 
@@ -249,7 +265,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             switch (shd.ipat)
             {
                 case ShadingDescriptor.ShadingPattern.Automatic:
-                    pattern = "auto";
+                    pattern = "clear"; // no pattern; "auto" is not an ST_Shd value
                     break;
                 case ShadingDescriptor.ShadingPattern.Solid:
                     pattern = "solid";

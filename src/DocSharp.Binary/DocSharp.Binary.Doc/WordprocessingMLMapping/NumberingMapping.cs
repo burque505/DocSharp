@@ -78,13 +78,18 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, GetNumberFormat(lvl.nfc));
                     this._writer.WriteEndElement();
 
-                    //suffix
-                    this._writer.WriteStartElement("w", "suff", OpenXmlNamespaces.WordprocessingML);
-                    this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, lvl.ixchFollow.ToString());
-                    this._writer.WriteEndElement();
+                    // CT_Lvl order: start, numFmt, lvlRestart, pStyle, isLgl, suff, lvlText, lvlJc, pPr, rPr
+
+                    //restart: by default a level restarts after any higher level; fNoRestart limits that
+                    if (lvl.fNoRestart)
+                    {
+                        this._writer.WriteStartElement("w", "lvlRestart", OpenXmlNamespaces.WordprocessingML);
+                        this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, lvl.ilvlRestartLim.ToString());
+                        this._writer.WriteEndElement();
+                    }
 
                     //style
-                    //The style id is used for a reverse reference. 
+                    //The style id is used for a reverse reference.
                     //It can happen that the reference points to the wrong style.
                     short styleIndex = lstf.rgistd[j];
                     if(styleIndex != ListData.ISTD_NIL)
@@ -93,6 +98,17 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, StyleSheetMapping.MakeStyleId(this._ctx.Doc.Styles.Styles[styleIndex]));
                         this._writer.WriteEndElement();
                     }
+
+                    //legal numbering: higher levels shown as arabic numbers
+                    if (lvl.fLegal)
+                    {
+                        this._writer.WriteElementString("w", "isLgl", OpenXmlNamespaces.WordprocessingML, "");
+                    }
+
+                    //suffix
+                    this._writer.WriteStartElement("w", "suff", OpenXmlNamespaces.WordprocessingML);
+                    this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, lvl.ixchFollow.ToString());
+                    this._writer.WriteEndElement();
 
                     //Number level text
                     this._writer.WriteStartElement("w", "lvlText", OpenXmlNamespaces.WordprocessingML);
@@ -105,7 +121,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteEndElement();
 
                     //pPr
-                    lvl.grpprlPapx.Convert(new ParagraphPropertiesMapping(this._writer, this._ctx, this._parentDoc,  null));
+                    lvl.grpprlPapx.Convert(new ParagraphPropertiesMapping(this._writer, this._ctx, this._parentDoc, null, writeStyleId: false));
 
                     //rPr
                     lvl.grpprlChpx.Convert(new CharacterPropertiesMapping(this._writer, this._parentDoc, new RevisionData(lvl.grpprlChpx), lvl.grpprlPapx, false));

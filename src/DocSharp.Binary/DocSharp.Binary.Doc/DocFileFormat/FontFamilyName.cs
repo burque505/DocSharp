@@ -69,17 +69,12 @@ namespace DocSharp.Binary.DocFileFormat
             //FFID
             int ffid = (int)this._reader.ReadByte();
 
-            int req = ffid;
-            req = req << 6;
-            req = req >> 6;
-            this.prq = (byte)req;
+            // FFID: prq in bits 0-1, fTrueType bit 2, ff in bits 4-6 (shifting an int does not drop the high bits)
+            this.prq = (byte)(ffid & 0x03);
 
             this.fTrueType = Utils.BitmaskToBool(ffid, 0x04);
 
-            int family = ffid;
-            family = family << 1;
-            family = family >> 4;
-            this.ff = (byte)family;
+            this.ff = (byte)((ffid >> 4) & 0x07);
 
             this.wWeight = this._reader.ReadInt16();
 

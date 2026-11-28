@@ -381,7 +381,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
                     //align
                     case SinglePropertyModifier.OperationCode.sprmSVjc:
-                        appendValueElement(this._sectPr, "vAlign", sprm.Arguments[0].ToString(), true);
+                        // sprmSVjc: 0 top, 1 center, 2 justified, 3 bottom
+                        string[] vjc = { "top", "center", "both", "bottom" };
+                        appendValueElement(this._sectPr, "vAlign", sprm.Arguments[0] < vjc.Length ? vjc[sprm.Arguments[0]] : "top", true);
                         break;
 
                     //pgNumType

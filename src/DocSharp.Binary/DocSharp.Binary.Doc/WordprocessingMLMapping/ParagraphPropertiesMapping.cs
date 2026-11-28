@@ -17,14 +17,18 @@ namespace DocSharp.Binary.WordprocessingMLMapping
         private CharacterPropertyExceptions _paraEndChpx;
         private int _sectionNr;
         private WordDocument _parentDoc;
+        // False for the pPr of a style or a list level, where w:pStyle is not allowed.
+        private bool _writeStyleId = true;
 
         public ParagraphPropertiesMapping(
             XmlWriter writer, 
             ConversionContext ctx, 
             WordDocument parentDoc,
-            CharacterPropertyExceptions paraEndChpx)
+            CharacterPropertyExceptions paraEndChpx,
+            bool writeStyleId = true)
             : base(writer)
         {
+            this._writeStyleId = writeStyleId;
             this._parentDoc = parentDoc;
             this._pPr = this._nodeFactory.CreateElement("w", "pPr", OpenXmlNamespaces.WordprocessingML);
             this._framePr = this._nodeFactory.CreateElement("w", "framePr", OpenXmlNamespaces.WordprocessingML);
@@ -50,6 +54,23 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             this._sectionNr = sectionNr;
         }
 
+        /// <summary>
+        /// A tab stop's alignment (TBD.jc, MS-DOC TabJC) as w:tab/@w:val.
+        /// TabJC is not the paragraph justification code: 3 is decimal, 4 bar, 6 list (num).
+        /// </summary>
+        private static string TabStopValue(byte jc)
+        {
+            switch (jc)
+            {
+                case 1: return "center";
+                case 2: return "right";
+                case 3: return "decimal";
+                case 4: return "bar";
+                case 6: return "num";
+                default: return "left";
+            }
+        }
+
         public void Apply(ParagraphPropertyExceptions papx)
         {
             var ind = this._nodeFactory.CreateElement("w", "ind", OpenXmlNamespaces.WordprocessingML);
@@ -58,12 +79,15 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             var spacing = this._nodeFactory.CreateElement("w", "spacing", OpenXmlNamespaces.WordprocessingML);
             XmlElement jc = null;
 
-            //append style id , do not append "Normal" style (istd 0)
-            var pStyle = this._nodeFactory.CreateElement("w", "pStyle", OpenXmlNamespaces.WordprocessingML);
-            var styleId = this._nodeFactory.CreateAttribute("w", "val", OpenXmlNamespaces.WordprocessingML);
-            styleId.Value = StyleSheetMapping.MakeStyleId(this._parentDoc.Styles.Styles[papx.istd]);
-            pStyle.Attributes.Append(styleId);
-            this._pPr.AppendChild(pStyle);
+            //append style id (paragraphs only: a style's or list level's pPr has no pStyle)
+            if (this._writeStyleId)
+            {
+                var pStyle = this._nodeFactory.CreateElement("w", "pStyle", OpenXmlNamespaces.WordprocessingML);
+                var styleId = this._nodeFactory.CreateAttribute("w", "val", OpenXmlNamespaces.WordprocessingML);
+                styleId.Value = StyleSheetMapping.MakeStyleId(this._parentDoc.Styles.Styles[papx.istd]);
+                pStyle.Attributes.Append(styleId);
+                this._pPr.AppendChild(pStyle);
+            }
 
             //append formatting of paragraph end mark
             if (this._paraEndChpx != null)
@@ -101,18 +125,17 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
                     //attributes
                     case SinglePropertyModifier.OperationCode.sprmPIpgp:
-                        var divId = this._nodeFactory.CreateAttribute("w", "divId", OpenXmlNamespaces.WordprocessingML);
-                        divId.Value = System.BitConverter.ToUInt32(sprm.Arguments, 0).ToString();
-                        this._pPr.Attributes.Append(divId);
+                        // w:divId is an element of pPr, not an attribute
+                        appendValueElement(this._pPr, "divId", System.BitConverter.ToUInt32(sprm.Arguments, 0).ToString(), true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFAutoSpaceDE:
-                        appendFlagAttribute(this._pPr, sprm, "autoSpaceDE");
+                        appendFlagElement(this._pPr, sprm, "autoSpaceDE", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFAutoSpaceDN:
-                        appendFlagAttribute(this._pPr, sprm, "autoSpaceDN");
+                        appendFlagElement(this._pPr, sprm, "autoSpaceDN", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFContextualSpacing:
-                        appendFlagAttribute(this._pPr, sprm, "contextualSpacing");
+                        appendFlagElement(this._pPr, sprm, "contextualSpacing", true);
                         break;
                     
                     //element flags
@@ -136,13 +159,13 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         appendFlagElement(this._pPr, sprm, "pageBreakBefore", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFNoAutoHyph:
-                        appendFlagElement(this._pPr, sprm, "su_pPressAutoHyphens", true);
+                        appendFlagElement(this._pPr, sprm, "suppressAutoHyphens", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFNoLineNumb:
-                        appendFlagElement(this._pPr, sprm, "su_pPressLineNumbers", true);
+                        appendFlagElement(this._pPr, sprm, "suppressLineNumbers", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFNoAllowOverlap:
-                        appendFlagElement(this._pPr, sprm, "su_pPressOverlap", true);
+                        appendFlagElement(this._pPr, sprm, "suppressOverlap", true);
                         break;
                     case SinglePropertyModifier.OperationCode.sprmPFTopLinePunct:
                         appendFlagElement(this._pPr, sprm, "topLinePunct", true);
@@ -351,11 +374,11 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                             var tab = this._nodeFactory.CreateElement("w", "tab", OpenXmlNamespaces.WordprocessingML);
                             //justification
                             var tabsVal = this._nodeFactory.CreateAttribute("w", "val", OpenXmlNamespaces.WordprocessingML);
-                            tabsVal.Value = ((Global.JustificationCode)tbd.jc).ToString();
+                            tabsVal.Value = TabStopValue(tbd.jc);
                             tab.Attributes.Append(tabsVal);
                             //tab leader type
                             var leader = this._nodeFactory.CreateAttribute("w", "leader", OpenXmlNamespaces.WordprocessingML);
-                            leader.Value = ((Global.TabLeader)tbd.tlc).ToString();
+                            leader.Value = tbd.tlc <= (byte)Global.TabLeader.middleDot ? ((Global.TabLeader)tbd.tlc).ToString() : "none";
                             tab.Attributes.Append(leader);
                             //position
                             var tabsPos = this._nodeFactory.CreateAttribute("w", "pos", OpenXmlNamespaces.WordprocessingML);

@@ -195,7 +195,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     //color
                     case 0x2A42:
                     case 0x4A60:
-                        colorVal.Value = ((Global.ColorIdentifier)(sprm.Arguments[0])).ToString();
+                        colorVal.Value = IcoToHexColor(sprm.Arguments[0]);
                         break;
                     case 0x6870:
                         //R
@@ -208,7 +208,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
                     //highlightning
                     case 0x2A0C:
-                        appendValueElement(parent, "highlight", ((Global.ColorIdentifier)sprm.Arguments[0]).ToString(), true);
+                        appendValueElement(parent, "highlight", sprm.Arguments[0] == 0 || sprm.Arguments[0] > (byte)Global.ColorIdentifier.lightGray ? "none" : ((Global.ColorIdentifier)sprm.Arguments[0]).ToString(), true);
                         break;
 
                     //spacing

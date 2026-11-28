@@ -73,7 +73,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         int cellDefIndex = MathHelper.Clamp(this._cellIndex, 0, Math.Max(0, tdef.rgTc80.Length - 1));
                         this._tcDef = tdef.rgTc80.Length > 0 ? tdef.rgTc80[cellDefIndex] : new TC80();
 
-                        appendValueElement(this._tcPr, "textDirection", this._tcDef.textFlow.ToString(), false);
+                        appendValueElement(this._tcPr, "textDirection", this._tcDef.textFlow.ToString(), true);
 
                         if (this._tcDef.vertMerge == Global.VerticalMergeFlag.fvmMerge)
                             appendValueElement(this._tcPr, "vMerge", "continue", false);
@@ -82,7 +82,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         else if (this._tcDef.vertMerge == Global.VerticalMergeFlag.fvmRestart)
                             appendValueElement(this._tcPr, "vMerge", "restart", false);
 
-                        appendValueElement(this._tcPr, "vAlign", this._tcDef.vertAlign.ToString(), false);
+                        appendValueElement(this._tcPr, "vAlign", this._tcDef.vertAlign.ToString(), true);
 
                         if (this._tcDef.fFitText)
                             appendValueElement(this._tcPr, "tcFitText", "", false);

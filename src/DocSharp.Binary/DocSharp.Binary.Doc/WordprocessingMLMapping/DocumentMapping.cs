@@ -23,6 +23,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
         protected int _endnoteNr = 0;
         protected int _commentNr = 0;
         protected bool _writeInstrText = false;
+        // One entry per open field: true while in its code, false once past its separator (its result).
+        // Nested fields (e.g. a MERGEFIELD inside an IF's code) need the stack to know where the outer field is.
+        protected readonly Stack<bool> _fieldInCode = new Stack<bool>();
         protected ContentPart _targetPart;
 
         private class Symbol
@@ -697,6 +700,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
         {
             int cp = initialCp;
             bool fSpec = isSpecial(chpx);
+            this._writeInstrText = this._fieldInCode.Count > 0 && this._fieldInCode.Peek();
 
             //detect text type
             string textType = "t";
@@ -822,6 +826,10 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         this._writer.WriteEndElement();
                     }
 
+                    // An embedded object's field is written whole above and its remaining runs are skipped,
+                    // so its separator and end never arrive: it is not pushed.
+                    if (this._skipRuns <= 0)
+                        this._fieldInCode.Push(true);
                     this._writeInstrText = true;
 
                     writeTextStart("instrText");
@@ -835,6 +843,15 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteAttributeString("w", "fldCharType", OpenXmlNamespaces.WordprocessingML, "separate");
                     this._writer.WriteEndElement();
 
+                    // What follows is the field's result: visible text, not code.
+                    if (this._fieldInCode.Count > 0)
+                    {
+                        this._fieldInCode.Pop();
+                        this._fieldInCode.Push(false);
+                    }
+                    this._writeInstrText = false;
+                    textType = writeDeletedText ? "delText" : "t";
+
                     writeTextStart(textType);
                 }
                 else if (c == TextMark.FieldEndMark)
@@ -846,9 +863,13 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteAttributeString("w", "fldCharType", OpenXmlNamespaces.WordprocessingML, "end");
                     this._writer.WriteEndElement();
 
-                    this._writeInstrText = false;
+                    // Back in the enclosing field's code when this field was nested in it.
+                    if (this._fieldInCode.Count > 0)
+                        this._fieldInCode.Pop();
+                    this._writeInstrText = this._fieldInCode.Count > 0 && this._fieldInCode.Peek();
+                    textType = writeDeletedText ? "delText" : (this._writeInstrText ? "instrText" : "t");
 
-                    writeTextStart("t");
+                    writeTextStart(textType);
                 }
                 else if (c == TextMark.Symbol && fSpec)
                 {

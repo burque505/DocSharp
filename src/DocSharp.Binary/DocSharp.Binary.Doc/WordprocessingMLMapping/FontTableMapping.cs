@@ -9,14 +9,18 @@ namespace DocSharp.Binary.WordprocessingMLMapping
     public class FontTableMapping : AbstractOpenXmlMapping,
         IMapping<StringTable>
     {
-        protected enum FontFamily
+        /// <summary>FFID.ff (the Windows FF_ values) as ST_FontFamily.</summary>
+        protected static string FontFamilyValue(byte ff)
         {
-            auto,
-            decorative,
-            modern,
-            roman,
-            script,
-            swiss
+            switch (ff)
+            {
+                case 1: return "roman";
+                case 2: return "swiss";
+                case 3: return "modern";
+                case 4: return "script";
+                case 5: return "decorative";
+                default: return "auto";
+            }
         }
 
         public FontTableMapping(ConversionContext ctx, OpenXmlPart targetPart)
@@ -41,15 +45,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteEndElement();
                 }
 
-                //charset
-                this._writer.WriteStartElement("w", "charset", OpenXmlNamespaces.WordprocessingML);
-                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, string.Format("{0:x2}", font.chs));
-                this._writer.WriteEndElement();
-
-                //font family
-                this._writer.WriteStartElement("w", "family", OpenXmlNamespaces.WordprocessingML);
-                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, ((FontFamily)font.ff).ToString());
-                this._writer.WriteEndElement();
+                // CT_Font order: altName, panose1, charset, family, notTrueType, pitch, sig
 
                 //panose
                 this._writer.WriteStartElement("w", "panose1", OpenXmlNamespaces.WordprocessingML);
@@ -61,9 +57,14 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                 this._writer.WriteEndAttribute();
                 this._writer.WriteEndElement();
 
-                //pitch
-                this._writer.WriteStartElement("w", "pitch", OpenXmlNamespaces.WordprocessingML);
-                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, font.prq.ToString());
+                //charset
+                this._writer.WriteStartElement("w", "charset", OpenXmlNamespaces.WordprocessingML);
+                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, string.Format("{0:x2}", font.chs));
+                this._writer.WriteEndElement();
+
+                //font family
+                this._writer.WriteStartElement("w", "family", OpenXmlNamespaces.WordprocessingML);
+                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, FontFamilyValue(font.ff));
                 this._writer.WriteEndElement();
 
                 //truetype
@@ -73,6 +74,11 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, "true");
                     this._writer.WriteEndElement();
                 }
+
+                //pitch (prq: 0 default, 1 fixed, 2 variable)
+                this._writer.WriteStartElement("w", "pitch", OpenXmlNamespaces.WordprocessingML);
+                this._writer.WriteAttributeString("w", "val", OpenXmlNamespaces.WordprocessingML, font.prq == 1 ? "fixed" : font.prq == 2 ? "variable" : "default");
+                this._writer.WriteEndElement();
 
                 //font signature
                 this._writer.WriteStartElement("w", "sig", OpenXmlNamespaces.WordprocessingML);

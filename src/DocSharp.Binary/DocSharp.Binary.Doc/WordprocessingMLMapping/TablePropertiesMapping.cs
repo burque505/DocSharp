@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DocSharp.Binary.CommonTranslatorLib;
 using DocSharp.Binary.DocFileFormat;
 using System.Xml;
@@ -26,9 +27,13 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             dxa
         }
 
-        public TablePropertiesMapping(XmlWriter writer, StyleSheet styles, List<short> grid)
+        // True for a table style's tblPr, which has no tblStyle and no tblGrid after it.
+        private bool _forStyle;
+
+        public TablePropertiesMapping(XmlWriter writer, StyleSheet styles, List<short> grid, bool forStyle = false)
             : base(writer)
         {
+            this._forStyle = forStyle;
             this._styles = styles;
             this._tblPr = this._nodeFactory.CreateElement("w", "tblPr", OpenXmlNamespaces.WordprocessingML);
             this._tblBorders = this._nodeFactory.CreateElement("w", "tblBorders", OpenXmlNamespaces.WordprocessingML);
@@ -80,6 +85,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         type.Value = fts.ToString();
                         tblW.Attributes.Append(type);
                         tblW.Attributes.Append(w);
+                        // a later sprmTTableWidth replaces an earlier one (only one tblW is allowed)
+                        foreach (var old in this._tblPr.ChildNodes.OfType<XmlElement>().Where(e => e.LocalName == "tblW").ToList())
+                            this._tblPr.RemoveChild(old);
                         this._tblPr.AppendChild(tblW);
                         break;
 
@@ -98,7 +106,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     case SinglePropertyModifier.OperationCode.sprmTIstd:
                     case SinglePropertyModifier.OperationCode.sprmTIstdPermute:
                         short styleIndex = System.BitConverter.ToInt16(sprm.Arguments, 0);
-                        if(this._styles.Styles.Count> styleIndex)
+                        if(!this._forStyle && this._styles.Styles.Count> styleIndex)
                         {
                             string id = StyleSheetMapping.MakeStyleId(this._styles.Styles[styleIndex]);
                             if(id != "TableNormal")
@@ -122,7 +130,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     //autofit
                     case SinglePropertyModifier.OperationCode.sprmTFAutofit:
                         if (sprm.Arguments[0] == 1)
-                            layoutType.Value = "auto";
+                            layoutType.Value = "autofit"; // ST_TblLayoutType: fixed or autofit
                         break;
 
                     //default cell padding (margin)
@@ -302,9 +310,13 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                 this._tblPr.AppendChild(this._tblBorders);
             }
 
-            //append layout type
+            //append layout type (a table style's tblPr has no tblLayout or tblW)
             tblLayout.Attributes.Append(layoutType);
-            this._tblPr.AppendChild(tblLayout);
+            if (!this._forStyle)
+                this._tblPr.AppendChild(tblLayout);
+            else
+                foreach (var old in this._tblPr.ChildNodes.OfType<XmlElement>().Where(e => e.LocalName == "tblW").ToList())
+                    this._tblPr.RemoveChild(old);
 
             //append margins
             if (marginLeft == 0 && gabHalf != 0)
@@ -331,7 +343,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                 this._tblPr.WriteTo(this._writer);
             }
 
-            //append the grid
+            //append the grid (tables only)
+            if (this._forStyle)
+                return;
             this._tblGrid = this._nodeFactory.CreateElement("w", "tblGrid", OpenXmlNamespaces.WordprocessingML);
             foreach (short colW in this._grid)
             {

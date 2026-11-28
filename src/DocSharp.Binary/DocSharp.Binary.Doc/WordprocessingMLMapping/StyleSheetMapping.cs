@@ -44,7 +44,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                 {
                     this._writer.WriteStartElement("w", "style", OpenXmlNamespaces.WordprocessingML);
 
-                    this._writer.WriteAttributeString("w", "type", OpenXmlNamespaces.WordprocessingML, style.stk.ToString());
+                    // ST_StyleType calls a list style "numbering"
+                    this._writer.WriteAttributeString("w", "type", OpenXmlNamespaces.WordprocessingML,
+                        style.stk == StyleSheetDescription.StyleKind.list ? "numbering" : style.stk.ToString());
 
                     if (style.sti != StyleSheetDescription.StyleIdentifier.Null && style.sti != StyleSheetDescription.StyleIdentifier.User)
                     {
@@ -104,7 +106,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     //write paragraph properties
                     if (style.papx != null)
                     {
-                        style.papx.Convert(new ParagraphPropertiesMapping(this._writer, this._ctx, this._parentDoc, null));
+                        style.papx.Convert(new ParagraphPropertiesMapping(this._writer, this._ctx, this._parentDoc, null, writeStyleId: false));
                     }
                     
                     //write character properties
@@ -118,7 +120,7 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     //write table properties
                     if (style.tapx != null)
                     {
-                        style.tapx.Convert(new TablePropertiesMapping(this._writer, sheet, new List<short>()));
+                        style.tapx.Convert(new TablePropertiesMapping(this._writer, sheet, new List<short>(), forStyle: true));
                     }
 
                     this._writer.WriteEndElement();
