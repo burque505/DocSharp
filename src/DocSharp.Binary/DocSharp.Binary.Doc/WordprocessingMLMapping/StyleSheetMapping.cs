@@ -48,9 +48,14 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     this._writer.WriteAttributeString("w", "type", OpenXmlNamespaces.WordprocessingML,
                         style.stk == StyleSheetDescription.StyleKind.list ? "numbering" : style.stk.ToString());
 
-                    if (style.sti != StyleSheetDescription.StyleIdentifier.Null && style.sti != StyleSheetDescription.StyleIdentifier.User)
+                    // w:default marks the one style of each type used where none is named (Normal, Default Paragraph
+                    // Font, Normal Table, No List), not every built-in style: an editor taking, say, TOC9 as the
+                    // default paragraph style gives plain paragraphs its dot-leader tab.
+                    if (style.sti == StyleSheetDescription.StyleIdentifier.Normal
+                        || style.sti == StyleSheetDescription.StyleIdentifier.NormalCharacter
+                        || style.sti == StyleSheetDescription.StyleIdentifier.TableNormal
+                        || style.sti == StyleSheetDescription.StyleIdentifier.NormalList)
                     {
-                        //it's a default style
                         this._writer.WriteAttributeString("w", "default", OpenXmlNamespaces.WordprocessingML, "1");
                     }
 
