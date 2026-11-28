@@ -619,6 +619,16 @@ namespace DocSharp.Binary.WordprocessingMLMapping
         }
 
         /// <summary>
+        /// A revision's author from the file's revision author table; "Unknown" when the mark names none (Word's
+        /// own name for an author it can't tell) or an index past the table.
+        /// </summary>
+        private string revisionAuthor(short? isbt)
+        {
+            var authors = this._doc.RevisionAuthorTable?.Strings;
+            return isbt is short i && authors != null && i >= 0 && i < authors.Count ? authors[i] : "Unknown";
+        }
+
+        /// <summary>
         /// Writes a run with the given characters and CHPX
         /// </summary>
         protected int writeRun(List<char> chars, CharacterPropertyExceptions chpx, int initialCp)
@@ -633,15 +643,17 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                 {
                     //If it's a deleted run
                     this._writer.WriteStartElement("w", "del", OpenXmlNamespaces.WordprocessingML);
-                    this._writer.WriteAttributeString("w", "author", OpenXmlNamespaces.WordprocessingML, "[b2x: could not retrieve author]");
-                    this._writer.WriteAttributeString("w", "date", OpenXmlNamespaces.WordprocessingML, "[b2x: could not retrieve date]");
+                    this._writer.WriteAttributeString("w", "id", OpenXmlNamespaces.WordprocessingML, this._ctx.NextRevisionId());
+                    this._writer.WriteAttributeString("w", "author", OpenXmlNamespaces.WordprocessingML, revisionAuthor(rev.IsbtDel));
+                    rev.DttmDel?.Convert(new DateMapping(this._writer));
                 }
                 else if (rev.Type == RevisionData.RevisionType.Inserted)
                 {
                     //if it's a inserted run
                     this._writer.WriteStartElement("w", "ins", OpenXmlNamespaces.WordprocessingML);
-                    this._writer.WriteAttributeString("w", "author", OpenXmlNamespaces.WordprocessingML, this._doc.RevisionAuthorTable.Strings[rev.Isbt]);
-                    rev.Dttm.Convert(new DateMapping(this._writer));
+                    this._writer.WriteAttributeString("w", "id", OpenXmlNamespaces.WordprocessingML, this._ctx.NextRevisionId());
+                    this._writer.WriteAttributeString("w", "author", OpenXmlNamespaces.WordprocessingML, revisionAuthor(rev.Isbt));
+                    rev.Dttm?.Convert(new DateMapping(this._writer));
                 }
 
                 //start run

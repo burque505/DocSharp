@@ -16,6 +16,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
         public DateAndTime Dttm;
         public short Isbt;
+        /// <summary>The deletion's author (sprmCIbstRMarkDel) and date (sprmCDttmRMarkDel), kept apart from the insertion's.</summary>
+        public short? IsbtDel;
+        public DateAndTime DttmDel;
         public RevisionType Type;
         public List<SinglePropertyModifier> Changes;
         public int RsidDel;
@@ -62,6 +65,14 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     case 0x6805:
                         //date
                         this.Dttm = new DateAndTime(sprm.Arguments);
+                        break;
+                    case 0x4863:
+                        //deletion author
+                        this.IsbtDel = System.BitConverter.ToInt16(sprm.Arguments, 0);
+                        break;
+                    case 0x6864:
+                        //deletion date
+                        this.DttmDel = new DateAndTime(sprm.Arguments);
                         break;
                     case 0x0800:
                         //delete mark

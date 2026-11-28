@@ -47,6 +47,13 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             }
             this._writer.WriteEndElement();
 
+            // Remove personal information / dates and times from the file on save (Dop2002 fFilterPrivacy,
+            // Dop2003 fFilterDttm)
+            if (dop.fFilterPrivacy)
+                this._writer.WriteElementString("w", "removePersonalInformation", OpenXmlNamespaces.WordprocessingML, "");
+            if (dop.fFilterDttm)
+                this._writer.WriteElementString("w", "removeDateAndTime", OpenXmlNamespaces.WordprocessingML, "");
+
             //doc protection
             //<w:documentProtection w:edit="forms" w:enforcement="1"/>
            

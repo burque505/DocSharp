@@ -34,6 +34,10 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
         public void Apply(DateAndTime dttm)
         {
+            // An empty DTTM (no date recorded, or dates removed from the file) has no valid xsd:dateTime: w:date is
+            // optional, so it is left out.
+            if (dttm == null || dttm.mon < 1 || dttm.mon > 12 || dttm.dom < 1 || dttm.dom > 31)
+                return;
             var date = new StringBuilder();
             date.Append(string.Format("{0:0000}", dttm.yr));
             date.Append("-");

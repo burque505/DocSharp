@@ -61,5 +61,12 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             if (!this.AllRsids.Contains(rsid))
                 this.AllRsids.Add(rsid);
         }
+
+        private int _revisionId;
+
+        /// <summary>
+        /// The next w:id for a tracked change (w:ins, w:del), unique across the document's parts.
+        /// </summary>
+        public string NextRevisionId() => (this._revisionId++).ToString();
     }
 }
