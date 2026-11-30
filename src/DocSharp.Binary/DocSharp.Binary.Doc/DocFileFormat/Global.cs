@@ -77,28 +77,30 @@ namespace DocSharp.Binary.DocFileFormat
             deleteAndChange
         }
 
+        /// <summary>The Kul values ([MS-DOC] 2.9.133): the codes are not consecutive after wave. Each
+        /// name, first letter lowered, is its ST_Underline value.</summary>
         public enum UnderlineCode
         {
             none = 0,
-            single,
-            word,
-            Double,
-            dotted,
-            notUsed1,
-            thick,
-            dash,
-            notUsed2,
-            dotDash,
-            dotDotDash,
-            wave,
-            dottedHeavy,
-            dashedHeavy,
-            dashDotHeavy,
-            dashDotDotHeavy,
-            wavyHeavy,
-            dashLong,
-            wavyDouble,
-            dashLongHeavy
+            single = 1,
+            words = 2,
+            Double = 3,
+            dotted = 4,
+            notUsed1 = 5,
+            thick = 6,
+            dash = 7,
+            notUsed2 = 8,
+            dotDash = 9,
+            dotDotDash = 10,
+            wave = 11,
+            dottedHeavy = 20,
+            dashedHeavy = 23,
+            dashDotHeavy = 25,
+            dashDotDotHeavy = 26,
+            wavyHeavy = 27,
+            dashLong = 39,
+            wavyDouble = 43,
+            dashLongHeavy = 55
         }
 
         public enum TabLeader

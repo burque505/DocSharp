@@ -137,7 +137,9 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             var paperSrc = this._nodeFactory.CreateElement("w", "paperSrc", OpenXmlNamespaces.WordprocessingML);
             var footnotePr = this._nodeFactory.CreateElement("w", "footnotePr", OpenXmlNamespaces.WordprocessingML);
             var pgNumType = this._nodeFactory.CreateElement("w", "pgNumType", OpenXmlNamespaces.WordprocessingML);
-            
+            var lnNumType = this._nodeFactory.CreateElement("w", "lnNumType", OpenXmlNamespaces.WordprocessingML);
+            short lnnMod = 0;
+
             //convert headers of this section
             if (this._ctx.Doc.HeaderAndFooterTable.OddHeaders.Count > 0)
             {
@@ -394,8 +396,28 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                     case SinglePropertyModifier.OperationCode.sprmSPgnStart:
                         appendValueAttribute(pgNumType, "start", System.BitConverter.ToInt16(sprm.Arguments, 0).ToString());
                         break;
+
+                    //line numbering: countBy 0 is none
+                    case SinglePropertyModifier.OperationCode.sprmSNLnnMod:
+                        lnnMod = System.BitConverter.ToInt16(sprm.Arguments, 0);
+                        break;
+                    case SinglePropertyModifier.OperationCode.sprmSLnc:
+                        // 0 lncPerPage, 1 lncRestart (each section), 2 lncContinue
+                        string[] lnc = { "newPage", "newSection", "continuous" };
+                        appendValueAttribute(lnNumType, "restart", sprm.Arguments[0] < lnc.Length ? lnc[sprm.Arguments[0]] : "newPage");
+                        break;
+                    case SinglePropertyModifier.OperationCode.sprmSDxaLnn:
+                        appendValueAttribute(lnNumType, "distance", System.BitConverter.ToInt16(sprm.Arguments, 0).ToString());
+                        break;
+                    case SinglePropertyModifier.OperationCode.sprmSLnnMin:
+                        // lnnMin is the first number less one, as w:start is
+                        appendValueAttribute(lnNumType, "start", System.BitConverter.ToInt16(sprm.Arguments, 0).ToString());
+                        break;
                 }
             }
+
+            if (lnnMod > 0)
+                appendValueAttribute(lnNumType, "countBy", lnnMod.ToString());
 
 
             //build the columns
@@ -477,6 +499,12 @@ namespace DocSharp.Binary.WordprocessingMLMapping
             if (docGrid.Attributes.Count > 0)
             {
                 this._sectPr.AppendChild(docGrid);
+            }
+
+            //line numbers (none unless countBy is set)
+            if (lnnMod > 0)
+            {
+                this._sectPr.AppendChild(lnNumType);
             }
 
             //numType

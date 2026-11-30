@@ -262,7 +262,12 @@ namespace DocSharp.Binary.WordprocessingMLMapping
 
                     //Underlining
                     case 0x2A3E:
-                        appendValueElement(parent, "u", lowerFirstChar(((Global.UnderlineCode)sprm.Arguments[0]).ToString()), true);
+                        // An unused or unknown code (5, 8, ...) has no ST_Underline value: draw it single.
+                        var kul = (Global.UnderlineCode)sprm.Arguments[0];
+                        appendValueElement(parent, "u",
+                            !System.Enum.IsDefined(typeof(Global.UnderlineCode), kul) ||
+                            kul == Global.UnderlineCode.notUsed1 || kul == Global.UnderlineCode.notUsed2
+                                ? "single" : lowerFirstChar(kul.ToString()), true);
                         break;
 
                     //char width
