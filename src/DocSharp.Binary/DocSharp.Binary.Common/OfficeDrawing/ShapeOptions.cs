@@ -482,14 +482,15 @@ namespace DocSharp.Binary.OfficeDrawing
         }
         #endregion
 
+        // [MS-ODRAW] posH / posV: 0 absolute, 1 left/top, 2 center, 3 right/bottom, 4 inside, 5 outside
         public enum PositionHorizontal
         {
-            msophAbs = 0x1,
-            msophLeft = 0x2,
-            msophCenter = 0x3,
-            msophRight = 0x4,
-            msophInside = 0x5,
-            msophOutside = 0x6
+            msophAbs = 0,
+            msophLeft = 1,
+            msophCenter = 2,
+            msophRight = 3,
+            msophInside = 4,
+            msophOutside = 5
         }
 
         public enum PositionHorizontalRelative
@@ -502,12 +503,12 @@ namespace DocSharp.Binary.OfficeDrawing
 
         public enum PositionVertical
         {
-            msopvAbs = 0x1,
-            msopvTop = 0x2,
-            msopvCenter = 0x3,
-            msopvBottom = 0x4,
-            msopvInside = 0x5,
-            msopvOutside = 0x6
+            msopvAbs = 0,
+            msopvTop = 1,
+            msopvCenter = 2,
+            msopvBottom = 3,
+            msopvInside = 4,
+            msopvOutside = 5
         }
         
         public enum PositionVerticalRelative

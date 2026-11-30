@@ -211,6 +211,11 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         appendValueElement(parent, "highlight", sprm.Arguments[0] == 0 || sprm.Arguments[0] > (byte)Global.ColorIdentifier.lightGray ? "none" : ((Global.ColorIdentifier)sprm.Arguments[0]).ToString(), true);
                         break;
 
+                    //raised or lowered text (sprmCHpsPos), half-points
+                    case 0x4845:
+                        appendValueElement(parent, "position", System.BitConverter.ToInt16(sprm.Arguments, 0).ToString(), true);
+                        break;
+
                     //spacing
                     case 0x8840:
                         appendValueElement(parent, "spacing", System.BitConverter.ToInt16(sprm.Arguments, 0).ToString(), true);

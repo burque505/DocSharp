@@ -427,6 +427,25 @@ namespace DocSharp.Binary.WordprocessingMLMapping
                         short frameSpaceV = System.BitConverter.ToInt16(sprm.Arguments, 0);
                         appendValueAttribute(this._framePr, "vSpace", frameSpaceV.ToString());
                         break;
+                    case SinglePropertyModifier.OperationCode.sprmPDcs:
+                        // DCS: fdct (bits 0-2: 1 drop, 2 in margin), cLines (bits 3-7)
+                        int fdct = sprm.Arguments[0] & 0x07;
+                        int dropLines = sprm.Arguments[0] >> 3;
+                        if (fdct == 1 || fdct == 2)
+                        {
+                            appendValueAttribute(this._framePr, "dropCap", fdct == 1 ? "drop" : "margin");
+                            if (dropLines > 0)
+                                appendValueAttribute(this._framePr, "lines", dropLines.ToString());
+                        }
+                        break;
+
+                    //font alignment: 0 top, 1 center, 2 baseline, 3 bottom, 4 auto
+                    case SinglePropertyModifier.OperationCode.sprmPWAlignFont:
+                        string[] fontAlign = { "top", "center", "baseline", "bottom", "auto" };
+                        short wAlignFont = System.BitConverter.ToInt16(sprm.Arguments, 0);
+                        if (wAlignFont >= 0 && wAlignFont < fontAlign.Length)
+                            appendValueElement(this._pPr, "textAlignment", fontAlign[wAlignFont], true);
+                        break;
 
                     //outline level
                     case SinglePropertyModifier.OperationCode.sprmPOutLvl:
